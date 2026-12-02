@@ -10,7 +10,7 @@
   const PATREON = "https://www.patreon.com/c/snowdiablo";
   const TACTILE = window.matchMedia("(pointer: coarse)").matches;
   const K_ESPACE = TACTILE ? "bouton Lancer" : "ESPACE";
-  const { zeta, eta, newtonZero, ZEROS, couleur } = window.RZ;
+  const { zeta, eta, newtonZero, ZEROS, psi, couleur } = window.RZ;
 
   const fr = (x, n = 2) => x.toFixed(n).replace(".", ",");
   const module = ([r, i]) => Math.hypot(r, i);
@@ -98,7 +98,7 @@
     cadre() {
       D.rect(0, 0, VW, 62, { fill: "#11163a" });
       D.texte(40, 32, this.constructor.TITRE, 26, true, JAUNE, "w");
-      D.texte(1022, 32, `Niveau ${this.constructor.NUMERO} / 4`, 15, false, GRIS, "e");
+      D.texte(1022, 32, `Niveau ${this.constructor.NUMERO} / 5`, 15, false, GRIS, "e");
       this.jeu.bouton(1040, 8, 1184, 56, "Menu", () => this.jeu.aller(0), BLEU, 19);   // grand : facile au doigt
       D.rect(40, 622, VW - 40, 742, { fill: "#1b2150", stroke: BORD, width: 2 });
       const y0 = 682 - (this.msg.length - 1) * 21;
@@ -109,20 +109,21 @@
 
   class Menu extends Ecran {
     touche(k) {
-      if ("1234".includes(k)) this.jeu.aller(Number(k));
+      if ("12345".includes(k)) this.jeu.aller(Number(k));
       else if (k === "Return") this.jeu.aller(1);
     }
     dessiner() {
       D.ligne([1080, 90, 1080, 700], VIOLET, 2, [6, 5]);
       ZEROS.forEach((z, i) => D.etoile(1080, 680 - z * 11.5, i < 5 ? 9 : 7));
-      D.texte(560, 110, "La chasse aux zéros de Riemann", 40, true, JAUNE);
-      D.texte(560, 168, "4 petits jeux pour VOIR les zéros de zeta.", 21);
-      ["1    La machine zeta", "2    Le miroir", "3    Les flèches qui tournent", "4    π sort de nulle part"]
+      D.texte(560, 100, "La chasse aux zéros de Riemann", 40, true, JAUNE);
+      D.texte(560, 156, "5 petits jeux pour VOIR les zéros de zeta.", 21);
+      ["1    La machine zeta", "2    Le miroir", "3    Les flèches qui tournent",
+        "4    π sort de nulle part", "5    Les nombres premiers apparaissent"]
         .forEach((nom, i) => {
-          const y = 240 + i * 92;
-          this.jeu.bouton(260, y, 860, y + 68, nom, () => this.jeu.aller(i + 1), [BLEU, VIOLET, VERT, JAUNE][i], 24);
+          const y = 214 + i * 80;
+          this.jeu.bouton(260, y, 860, y + 60, nom, () => this.jeu.aller(i + 1), [BLEU, VIOLET, VERT, JAUNE, ROSE][i], 23);
         });
-      D.texte(560, 650, TACTILE ? "Touche un jeu pour commencer." : "Clique sur un jeu (ou appuie sur Entrée pour commencer).", 18, false, GRIS);
+      D.texte(560, 652, TACTILE ? "Touche un jeu pour commencer." : "Clique sur un jeu (ou appuie sur Entrée pour commencer).", 18, false, GRIS);
       D.texte(560, 690, TACTILE ? "Le bouton Menu, en haut, ramène ici." : "Échap = revenir ici à tout moment.", 18, false, GRIS);
     }
   }
@@ -598,18 +599,134 @@
     }
   }
 
+  class Escalier extends Ecran {
+    static TITRE = "5. Les nombres premiers apparaissent";
+    static NUMERO = 5;
+    static G = [40, 95, 760, 600];
+    static PX0 = 72; static PY0 = 120; static PX1 = 748; static PY1 = 566;
+    static XMIN = 1.6; static XMAX = 14.4; static PSIMIN = -1.2; static PSIMAX = 16;
+    static NBMAX = 30;
+    static SX0 = 822; static SX1 = 1132; static SY = 392;
+
+    constructor(jeu) {
+      super(jeu);
+      // les marches : chaque puissance d'un premier (2, 3, 4 = 2², 5, 7, 8 = 2³, 9 = 3², ...) monte de log(p)
+      this.marches = [];
+      for (let n = 2; n <= Math.floor(Escalier.XMAX); n++) {
+        const p = Escalier.premierBase(n);
+        if (p) this.marches.push({ x: n, saut: Math.log(p), premier: n === p });
+      }
+      this.escalier = this.pointsEscalier();
+      this.tient = false;
+      this.K = -1;
+      this.setK(0);
+    }
+    static premierBase(n) {             // renvoie p si n = p^k (k ≥ 1), sinon null
+      for (let p = 2; p * p <= n; p++) {
+        if (n % p === 0) { let m = n; while (m % p === 0) m /= p; return m === 1 ? p : null; }
+      }
+      return n;                         // n est premier
+    }
+    px(x, v) {
+      const E = Escalier;
+      return [E.PX0 + (x - E.XMIN) / (E.XMAX - E.XMIN) * (E.PX1 - E.PX0),
+        E.PY1 - (v - E.PSIMIN) / (E.PSIMAX - E.PSIMIN) * (E.PY1 - E.PY0)];
+    }
+    pointsEscalier() {
+      const E = Escalier, pts = [[E.XMIN, 0]];
+      let niveau = 0;
+      for (const m of this.marches) { pts.push([m.x, niveau]); niveau += m.saut; pts.push([m.x, niveau]); }
+      pts.push([E.XMAX, niveau]);
+      return pts.flatMap(([x, v]) => this.px(x, v));
+    }
+    setK(k) {
+      k = Math.min(Math.max(Math.round(k), 0), Escalier.NBMAX);
+      if (k === this.K) return;
+      this.K = k;
+      const E = Escalier, n = 260;
+      this.courbe = [];
+      for (let i = 0; i <= n; i++) {
+        const x = E.XMIN + i / n * (E.XMAX - E.XMIN);
+        const [cx, cy] = this.px(x, psi(x, k));
+        this.courbe.push(cx, Math.min(Math.max(cy, E.PY0 - 30), E.PY1 + 30));
+      }
+      if (k >= E.NBMAX) {
+        this.fini = true;
+        this.dire(["Et voilà l'escalier des nombres premiers, dessiné par les zéros !",
+          "Chaque zéro est une onde (sa fréquence) : c'est une transformée de Fourier."], VERT);
+      } else if (k === 0) {
+        this.dire(["À 0 zéro, ψ n'est qu'une pente toute droite : aucune marche.",
+          "Glisse le curseur vers la droite pour ajouter des zéros."]);
+      } else {
+        this.dire([`Avec ${k} zéro${k > 1 ? "s" : ""}, des vagues apparaissent et collent aux marches.`,
+          "Ces marches tombent pile sur les nombres premiers (2, 3, 5, 7, ...)."], JAUNE);
+      }
+    }
+    poignee() { return Escalier.SX0 + this.K / Escalier.NBMAX * (Escalier.SX1 - Escalier.SX0); }
+    surCurseur(x, y) { return x > Escalier.SX0 - 34 && x < Escalier.SX1 + 34 && Math.abs(y - Escalier.SY) < 42; }
+    kDepuisX(x) {
+      const t = (x - Escalier.SX0) / (Escalier.SX1 - Escalier.SX0);
+      return Math.min(Math.max(t, 0), 1) * Escalier.NBMAX;
+    }
+    appui(x, y) { if (this.surCurseur(x, y)) { this.tient = true; this.setK(this.kDepuisX(x)); } }
+    glisse(x, y) { if (this.tient) this.setK(this.kDepuisX(x)); }
+    lache() { this.tient = false; }
+    touche(k) {
+      if (k === "Right" || k === "space") this.setK(this.K + 1);
+      else if (k === "Left") this.setK(this.K - 1);
+    }
+    dessiner() {
+      const E = Escalier, [gx0, gy0, gx1, gy1] = E.G;
+      D.texte((gx0 + gx1) / 2, 79, "x grandit  →  ψ monte d'une marche à chaque puissance d'un premier", 15, false, GRIS);
+      D.rect(gx0, gy0, gx1, gy1, { fill: PANNEAU, stroke: BORD, width: 2 });
+      const [, yb] = this.px(0, 0);
+      for (const m of this.marches) {
+        const [mx] = this.px(m.x, 0);
+        D.ligne([mx, gy0 + 6, mx, yb], "#2a3360");
+        D.texte(mx, yb + 16, String(m.x), 13, m.premier, m.premier ? ROSE : GRIS);
+      }
+      D.ligne([E.PX0, yb, E.PX1, yb], "#3a4580");
+      D.ligne(this.escalier, BLEU, 3);
+      D.ligne(this.courbe, JAUNE, 2.5);
+
+      // légende (panneau de droite)
+      D.ligne([806, 140, 846, 140], BLEU, 4);
+      D.texte(858, 140, "le vrai escalier des nombres premiers", 16, false, TEXTE, "w", 300);
+      D.ligne([806, 182, 846, 182], JAUNE, 4);
+      D.texte(858, 182, "ce que les zéros dessinent", 16, false, TEXTE, "w", 300);
+      D.texte(806, 222, "Les étiquettes roses sous l'escalier sont les nombres premiers.", 14, false, GRIS, "w", 330);
+
+      D.texte(977, 270, "Zéros utilisés", 20, true, TEXTE);
+      D.texte(977, 322, `${this.K} / ${E.NBMAX}`, 40, true, JAUNE);
+
+      D.ligne([E.SX0, E.SY, E.SX1, E.SY], "#3a4580", 6);
+      D.ligne([E.SX0, E.SY, this.poignee(), E.SY], JAUNE, 6);
+      D.rond(this.poignee(), E.SY, 15, { fill: JAUNE, stroke: "white", width: 2 });
+      D.texte(E.SX0, E.SY + 30, "0", 13, false, GRIS);
+      D.texte(E.SX1, E.SY + 30, String(E.NBMAX), 13, false, GRIS);
+
+      this.jeu.bouton(822, 442, 894, 494, "◀", () => this.setK(this.K - 1), "#5c6699", 22);
+      this.jeu.bouton(1060, 442, 1132, 494, "▶", () => this.setK(this.K + 1), "#5c6699", 22);
+      D.texte(977, 468, TACTILE ? "glisse le curseur" : "curseur, ◀ ▶ ou ESPACE", 15, false, GRIS);
+
+      D.texte(977, 540, "Les nombres premiers sont le cœur de la cryptographie.", 14, false, GRIS, "c", 330);
+      this.cadre();
+    }
+  }
+
   class Fin extends Ecran {
     touche(k) { if (k === "Return") this.jeu.aller(0); }
     dessiner() {
-      D.texte(VW / 2, 90, "Bravo, tu as tout vu !", 38, true, JAUNE);
+      D.texte(VW / 2, 84, "Bravo, tu as tout vu !", 38, true, JAUNE);
       [[BLEU, "1. Les zéros qu'on a trouvés sont tous sur la ligne 1/2."],
         [VIOLET, "2. Le miroir : un zéro hors de la ligne aurait un jumeau."],
         [VERT, "3. Un zéro = toutes les flèches qui tournent s'annulent."],
-        [JAUNE, "4. π se cache dans zeta : 1 + 1/4 + 1/9 + ... = π²/6."]]
-        .forEach(([c, t], i) => D.texte(140, 180 + i * 56, t, 21, false, c, "w"));
-      D.rect(140, 420, 1060, 560, { fill: "#1b2150", stroke: BORD, width: 2 });
-      D.texte(VW / 2, 462, "Prouvé en 2026 : au moins 67 % des zéros sont sur la ligne.", 20, true, VERT);
-      D.texte(VW / 2, 516, "Les 33 % restants : personne ne sait. Le million attend toujours !", 18);
+        [JAUNE, "4. π se cache dans zeta : 1 + 1/4 + 1/9 + ... = π²/6."],
+        [ROSE, "5. Les zéros, mis bout à bout, dessinent l'escalier des nombres premiers."]]
+        .forEach(([c, t], i) => D.texte(140, 168 + i * 50, t, 20, false, c, "w"));
+      D.rect(140, 428, 1060, 560, { fill: "#1b2150", stroke: BORD, width: 2 });
+      D.texte(VW / 2, 466, "Prouvé en 2026 : au moins 67 % des zéros sont sur la ligne.", 20, true, VERT);
+      D.texte(VW / 2, 518, "Les 33 % restants : personne ne sait. Le million attend toujours !", 18);
       this.jeu.bouton(300, 600, 580, 670, "Rejouer", () => this.jeu.aller(0), BLEU);
       this.jeu.bouton(620, 600, 900, 670, "Soutenir (Patreon)", () => {
         const w = window.open(PATREON, "_blank");
@@ -619,7 +736,7 @@
   }
 
   // ------------------------------------------------------------ le jeu
-  const ECRANS = [Menu, Machine, Miroir, Fleches, Pi, Fin];
+  const ECRANS = [Menu, Machine, Miroir, Fleches, Pi, Escalier, Fin];
   const jeu = {
     touches: new Set(), boutons: [], souris: [-1, -1], ecran: null, index: 0, carte: null,
     aller(i) { this.index = i; this.ecran = new ECRANS[i](this); this.boutons = []; },

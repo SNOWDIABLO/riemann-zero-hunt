@@ -24,7 +24,7 @@ En août 2026, Anthropic a annoncé qu'une version de recherche de **Claude** (s
 
 Ce jeu sert à comprendre de quoi on parle, **en jouant, un pas à la fois**. Pas besoin d'être bon en maths.
 
-## Les 4 niveaux
+## Les 5 niveaux
 
 ### 1. La machine zeta
 Tu bouges un point à gauche, la machine zeta sort un point à droite. Ton but : amener le point de droite pile sur le centre. Un thermomètre te dit si tu chauffes. Après 3 zéros trouvés, la carte complète apparaît : tous les trous noirs sont sur la même ligne.
@@ -45,6 +45,9 @@ Zeta, c'est une somme de petites flèches. Quand le "temps" avance, chaque flèc
 1 + 1/4 + 1/9 + 1/16 + ... = π²/6. Tu ajoutes des carrés un par un et tu regardes π apparaître, alors qu'il n'y a aucun cercle. C'est zeta de 2, trouvé par Euler en 1734.
 
 <img src="docs/images/4-pi-gagne.png" width="640" alt="Niveau 4 : π apparaît avec les carrés">
+
+### 5. Les nombres premiers apparaissent
+C'est le cœur de l'hypothèse : à quoi servent vraiment les zéros. Un escalier monte d'une marche à chaque nombre premier (et à chaque puissance d'un premier). Avec un curseur, tu ajoutes des zéros un par un : à 0 zéro, ce n'est qu'une pente toute droite ; chaque zéro ajoute une onde (sa hauteur = sa fréquence, comme une transformée de Fourier) ; mis bout à bout, ils redessinent l'escalier des nombres premiers. C'est la formule explicite de Riemann (la fonction ψ de von Mangoldt).
 
 ## Lancer le jeu
 
@@ -111,12 +114,13 @@ python tests/captures.py       # ouvre le jeu, teste chaque niveau, refait les c
 
 ## English
 
-**Riemann Zero Hunt** is a small, beginner-friendly Python game (tkinter + numpy, text in French) that lets you *see* the ideas behind the Riemann hypothesis in four short levels:
+**Riemann Zero Hunt** is a small, beginner-friendly Python game (tkinter + numpy, text in French) that lets you *see* the ideas behind the Riemann hypothesis in five short levels:
 
 1. **The zeta machine**: move a point, watch what ζ outputs, and hunt three zeros. Then the full map shows every zero sitting on the line 1/2.
 2. **The mirror**: the functional equation makes zeros come in mirror pairs around the line 1/2.
 3. **Spinning arrows**: ζ as a sum of arrows each rotating at its own speed; a zero is the moment they all cancel out.
 4. **π out of nowhere**: 1 + 1/4 + 1/9 + ... = π²/6 (Euler, 1734).
+5. **The primes appear**: a staircase that steps up at every prime (and prime power). A slider adds zeros one by one — zero zeros is just a straight ramp, each zero adds a wave (its height is a frequency, like a Fourier transform), and together they redraw the staircase of the primes. This is Riemann's explicit formula (the von Mangoldt ψ function).
 
 Everything is computed for real (Borwein's algorithm + the functional equation), and checked against an independent Euler-Maclaurin implementation in `tests/test_maths.py`.
 
@@ -134,7 +138,7 @@ Fait par **SnowDiablo**, streamer et créateur. Si le jeu t'a plu :
 - soutiens-moi sur [Patreon](https://www.patreon.com/c/snowdiablo) ;
 - passe dire bonjour en live sur [Twitch](https://www.twitch.tv/snowdiablo) ou sur le [Discord](https://discord.gg/cNPwNdaVN9).
 
-Idées, bugs, envie d'un niveau 5 ? Ouvre une [issue](https://github.com/SNOWDIABLO/riemann-zero-hunt/issues).
+Idées, bugs, envie d'un niveau 6 ? Ouvre une [issue](https://github.com/SNOWDIABLO/riemann-zero-hunt/issues).
 
 ## Licence
 

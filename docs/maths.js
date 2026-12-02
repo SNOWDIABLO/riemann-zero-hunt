@@ -105,6 +105,31 @@
     40.918719012147495, 43.327073280914999, 48.005150881167159,
     49.773832477672302];
 
+  // Hauteurs des 30 premiers zéros (niveau 5 : plus on en met, plus l'escalier est net).
+  const ZEROS_LONG = [14.134725, 21.022040, 25.010858, 30.424876, 32.935062,
+    37.586178, 40.918719, 43.327073, 48.005151, 49.773832, 52.970321,
+    56.446248, 59.347044, 60.831779, 65.112544, 67.079811, 69.546402,
+    72.067158, 75.704691, 77.144840, 79.337375, 82.910381, 84.735493,
+    87.425275, 88.809111, 92.491899, 94.651344, 95.870634, 98.831194,
+    101.317851];
+
+  /* Formule explicite de Riemann (via von Mangoldt) : la fonction ψ(x), qui monte
+     en escalier d'un cran log(p) à chaque puissance d'un nombre premier (2, 3, 4=2², 5, ...).
+     ψ(x) = x − log(2π) − ½ log(1 − x⁻²) − Σ sur les K premiers zéros.
+     Chaque zéro ρ = 1/2 + i·γ ajoute une onde (fréquence γ, amplitude √x). À K=0 : une pente.
+     Plus on ajoute de zéros, plus la somme de ces ondes dessine les marches des premiers. */
+  function psi(x, K) {
+    let s = x - Math.log(2 * Math.PI);
+    if (x > 1) s -= 0.5 * Math.log(1 - 1 / (x * x));
+    const lnx = Math.log(x), rx = Math.sqrt(x);
+    const n = Math.min(K, ZEROS_LONG.length);
+    for (let j = 0; j < n; j++) {
+      const g = ZEROS_LONG[j];
+      s -= 2 * rx * (0.5 * Math.cos(g * lnx) + g * Math.sin(g * lnx)) / (0.25 + g * g);
+    }
+    return s;
+  }
+
   const DEGRADE = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99],
     [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 240, 150]];
 
@@ -116,7 +141,7 @@
     return DEGRADE[i].map((c, j) => Math.floor((c * (1 - a) + DEGRADE[i + 1][j] * a) * 0.85));
   }
 
-  const RZ = { N, W, eta, zeta, newtonZero, ZEROS, couleur };
+  const RZ = { N, W, eta, zeta, newtonZero, ZEROS, ZEROS_LONG, psi, couleur };
   if (typeof module !== "undefined" && module.exports) module.exports = RZ;
   else global.RZ = RZ;
 })(typeof window !== "undefined" ? window : globalThis);
