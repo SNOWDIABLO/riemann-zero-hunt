@@ -108,8 +108,17 @@ def main():
     assert e.fini, "π ≈ 3,14 devrait être atteint"
     capture(jeu, "4-pi-gagne")
 
+    # Niveau 5 : l'escalier des nombres premiers (0 zéro = pente, puis 30 zéros)
     jeu.aller(5)
-    capture(jeu, "5-fin")
+    e = jeu.ecran
+    assert [m[0] for m in e.marches] == [2, 3, 4, 5, 7, 8, 9, 11, 13], "marches = puissances de premiers"
+    capture(jeu, "5-premiers-pente")
+    e.set_k(30)
+    assert e.fini and e.K == 30, "le niveau 5 devrait être gagné à 30 zéros"
+    capture(jeu, "5-premiers-escalier")
+
+    jeu.aller(6)
+    capture(jeu, "6-fin")
     jeu.root.destroy()
     print("TOUT S'EST LANCÉ SANS PLANTER")
 

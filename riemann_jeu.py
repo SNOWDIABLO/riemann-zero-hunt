@@ -2,11 +2,12 @@
 """
 La chasse aux zéros de Riemann
 ==============================
-Un petit jeu en 4 niveaux pour VOIR la fonction zeta et ses zéros :
+Un petit jeu en 5 niveaux pour VOIR la fonction zeta et ses zéros :
   1. La machine zeta : bouge un point, trouve les zéros.
   2. Le miroir : pourquoi la ligne est à 1/2.
   3. Les flèches qui tournent : un zéro = toutes les flèches s'annulent.
   4. π sort de nulle part : 1 + 1/4 + 1/9 + ... = π²/6.
+  5. Les nombres premiers apparaissent : les zéros dessinent l'escalier des premiers (formule explicite).
 
 Lancer : double-clic sur "Lancer le jeu.bat"  (ou : python riemann_jeu.py)
 Besoin : Python 3 + numpy. Rien d'autre à installer (tkinter est fourni avec Python).
@@ -120,6 +121,43 @@ ZEROS = [14.134725141734693, 21.022039638771555, 25.010857580145688,
          30.424876125859513, 32.935061587739189, 37.586178158825671,
          40.918719012147495, 43.327073280914999, 48.005150881167159,
          49.773832477672302]
+
+# Hauteurs des 30 premiers zéros (niveau 5 : plus on en met, plus l'escalier est net).
+ZEROS_LONG = [14.134725, 21.022040, 25.010858, 30.424876, 32.935062,
+              37.586178, 40.918719, 43.327073, 48.005151, 49.773832, 52.970321,
+              56.446248, 59.347044, 60.831779, 65.112544, 67.079811, 69.546402,
+              72.067158, 75.704691, 77.144840, 79.337375, 82.910381, 84.735493,
+              87.425275, 88.809111, 92.491899, 94.651344, 95.870634, 98.831194,
+              101.317851]
+
+
+def premier_base(n):
+    """Renvoie p si n = p^k (k ≥ 1), sinon None. (2, 3, 4=2², 5, 7, 8=2³, 9=3², ...)"""
+    p = 2
+    while p * p <= n:
+        if n % p == 0:
+            m = n
+            while m % p == 0:
+                m //= p
+            return p if m == 1 else None
+        p += 1
+    return n                               # n est premier (n ≥ 2)
+
+
+def psi(x, K):
+    """Formule explicite de Riemann (via von Mangoldt) : ψ(x) tronquée aux K premiers zéros.
+
+    ψ(x) = x − log(2π) − ½ log(1 − x⁻²) − Σ sur les K premiers zéros.
+    Chaque zéro ρ = 1/2 + i·γ ajoute une onde (fréquence γ, amplitude √x). À K=0 : une pente.
+    Plus on ajoute de zéros, plus la somme de ces ondes dessine les marches des premiers.
+    ψ monte d'un cran log(p) à chaque puissance d'un nombre premier."""
+    s = x - math.log(2 * math.pi)
+    if x > 1:
+        s -= 0.5 * math.log(1 - 1 / (x * x))
+    lnx, rx = math.log(x), math.sqrt(x)
+    for g in ZEROS_LONG[:K]:
+        s -= 2 * rx * (0.5 * math.cos(g * lnx) + g * math.sin(g * lnx)) / (0.25 + g * g)
+    return s
 
 
 _DEGRADE = np.array([[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99],
@@ -249,7 +287,7 @@ class Ecran:
         """Barre du haut + boîte de message en bas (+ bouton Suivant quand c'est gagné)."""
         p.rect(0, 0, VW, 62, fill="#11163a", outline="")
         p.texte(40, 32, self.TITRE, 26, True, JAUNE, anchor="w")
-        p.texte(VW - 40, 32, f"Niveau {self.NUMERO} / 4      Échap = menu", 15, couleur=GRIS, anchor="e")
+        p.texte(VW - 40, 32, f"Niveau {self.NUMERO} / 5      Échap = menu", 15, couleur=GRIS, anchor="e")
         p.rect(40, 622, VW - 40, 742, fill="#1b2150", outline=BORD, width=2)
         y0 = 682 - (len(self.msg) - 1) * 21
         for i, ligne in enumerate(self.msg):
@@ -259,8 +297,9 @@ class Ecran:
 
 
 class Menu(Ecran):
-    TOUCHES = {"1": 1, "2": 2, "3": 3, "4": 4, "KP_1": 1, "KP_2": 2, "KP_3": 3, "KP_4": 4,
-               "ampersand": 1, "eacute": 2, "quotedbl": 3, "apostrophe": 4}   # clavier AZERTY
+    TOUCHES = {"1": 1, "2": 2, "3": 3, "4": 4, "5": 5,
+               "KP_1": 1, "KP_2": 2, "KP_3": 3, "KP_4": 4, "KP_5": 5,
+               "ampersand": 1, "eacute": 2, "quotedbl": 3, "apostrophe": 4, "parenleft": 5}  # AZERTY
 
     def touche(self, k):
         if k in self.TOUCHES:
@@ -273,15 +312,15 @@ class Menu(Ecran):
         p.ligne((1080, 90, 1080, 700), fill=VIOLET, width=2, dash=(6, 5))
         for i, z in enumerate(ZEROS):
             p.etoile(1080, 680 - z * 11.5, 9 if i < 5 else 7)
-        p.texte(560, 110, "La chasse aux zéros de Riemann", 40, True, JAUNE)
-        p.texte(560, 168, "4 petits jeux pour VOIR les zéros de zeta.", 21, couleur=TEXTE)
+        p.texte(560, 100, "La chasse aux zéros de Riemann", 40, True, JAUNE)
+        p.texte(560, 156, "5 petits jeux pour VOIR les zéros de zeta.", 21, couleur=TEXTE)
         noms = ["1    La machine zeta", "2    Le miroir", "3    Les flèches qui tournent",
-                "4    π sort de nulle part"]
+                "4    π sort de nulle part", "5    Les nombres premiers apparaissent"]
         for i, nom in enumerate(noms):
-            y = 240 + i * 92
-            self.jeu.bouton(260, y, 860, y + 68, nom, lambda n=i + 1: self.jeu.aller(n),
-                            [BLEU, VIOLET, VERT, JAUNE][i], 24)
-        p.texte(560, 650, "Clique sur un jeu (ou appuie sur Entrée pour commencer).", 18, couleur=GRIS)
+            y = 214 + i * 80
+            self.jeu.bouton(260, y, 860, y + 60, nom, lambda n=i + 1: self.jeu.aller(n),
+                            [BLEU, VIOLET, VERT, JAUNE, ROSE][i], 23)
+        p.texte(560, 652, "Clique sur un jeu (ou appuie sur Entrée pour commencer).", 18, couleur=GRIS)
         p.texte(560, 690, "Échap = revenir ici à tout moment.", 18, couleur=GRIS)
 
 
@@ -797,6 +836,133 @@ class Pi(Ecran):
         self.cadre(p)
 
 
+class Escalier(Ecran):
+    TITRE = "5. Les nombres premiers apparaissent"
+    NUMERO = 5
+    G = (40, 95, 760, 600)
+    PX0, PY0, PX1, PY1 = 72, 120, 748, 566    # intérieur du graphe
+    XMIN, XMAX, PSIMIN, PSIMAX = 1.6, 14.4, -1.2, 16.0
+    NBMAX = 30
+    SX0, SX1, SY = 822, 1132, 392             # le curseur
+
+    def __init__(self, jeu):
+        super().__init__(jeu)
+        # les marches : chaque puissance d'un premier monte de log(p)
+        self.marches = []
+        for n in range(2, int(self.XMAX) + 1):
+            pb = premier_base(n)
+            if pb:
+                self.marches.append((n, math.log(pb), n == pb))
+        self.escalier = self.points_escalier()
+        self.courbe = []
+        self.tient = False
+        self.K = -1
+        self.set_k(0)
+
+    def px(self, x, v):
+        return (self.PX0 + (x - self.XMIN) / (self.XMAX - self.XMIN) * (self.PX1 - self.PX0),
+                self.PY1 - (v - self.PSIMIN) / (self.PSIMAX - self.PSIMIN) * (self.PY1 - self.PY0))
+
+    def points_escalier(self):
+        pts = [self.px(self.XMIN, 0)]
+        niveau = 0.0
+        for x, saut, _prem in self.marches:
+            pts.append(self.px(x, niveau))
+            niveau += saut
+            pts.append(self.px(x, niveau))
+        pts.append(self.px(self.XMAX, niveau))
+        return [c for point in pts for c in point]
+
+    def set_k(self, k):
+        k = min(max(round(k), 0), self.NBMAX)
+        if k == self.K:
+            return
+        self.K = k
+        pts, n = [], 260
+        for i in range(n + 1):
+            x = self.XMIN + i / n * (self.XMAX - self.XMIN)
+            cx, cy = self.px(x, psi(x, k))
+            pts += [cx, min(max(cy, self.PY0 - 30), self.PY1 + 30)]
+        self.courbe = pts
+        if k >= self.NBMAX:
+            self.fini = True
+            self.dire("Et voilà l'escalier des nombres premiers, dessiné par les zéros !",
+                      "Chaque zéro est une onde (sa fréquence) : c'est une transformée de Fourier.",
+                      couleur=VERT)
+        elif k == 0:
+            self.dire("À 0 zéro, ψ n'est qu'une pente toute droite : aucune marche.",
+                      "Glisse le curseur vers la droite pour ajouter des zéros.")
+        else:
+            self.dire(f"Avec {k} zéro{'s' if k > 1 else ''}, des vagues apparaissent et collent aux marches.",
+                      "Ces marches tombent pile sur les nombres premiers (2, 3, 5, 7, ...).", couleur=JAUNE)
+
+    def poignee(self):
+        return self.SX0 + self.K / self.NBMAX * (self.SX1 - self.SX0)
+
+    def sur_curseur(self, x, y):
+        return self.SX0 - 34 < x < self.SX1 + 34 and abs(y - self.SY) < 42
+
+    def k_depuis_x(self, x):
+        return min(max((x - self.SX0) / (self.SX1 - self.SX0), 0.0), 1.0) * self.NBMAX
+
+    def appui(self, x, y):
+        if self.sur_curseur(x, y):
+            self.tient = True
+            self.set_k(self.k_depuis_x(x))
+
+    def glisse(self, x, y):
+        if self.tient:
+            self.set_k(self.k_depuis_x(x))
+
+    def lache(self, x, y):
+        self.tient = False
+
+    def touche(self, k):
+        if k in ("Right", "space"):
+            self.set_k(self.K + 1)
+        elif k == "Left":
+            self.set_k(self.K - 1)
+
+    def dessiner(self, p):
+        gx0, gy0, gx1, gy1 = self.G
+        p.texte((gx0 + gx1) / 2, 79, "x grandit  →  ψ monte d'une marche à chaque puissance d'un premier",
+                15, couleur=GRIS)
+        p.rect(gx0, gy0, gx1, gy1, fill=PANNEAU, outline=BORD, width=2)
+        _, yb = self.px(0, 0)
+        for x, _saut, prem in self.marches:
+            mx, _ = self.px(x, 0)
+            p.ligne((mx, gy0 + 6, mx, yb), fill="#2a3360")
+            p.texte(mx, yb + 16, str(x), 13, prem, ROSE if prem else GRIS)
+        p.ligne((self.PX0, yb, self.PX1, yb), fill="#3a4580")
+        p.ligne(self.escalier, fill=BLEU, width=3)
+        p.ligne(self.courbe, fill=JAUNE, width=2.5)
+
+        # légende (panneau de droite)
+        p.ligne((806, 140, 846, 140), fill=BLEU, width=4)
+        p.texte(858, 140, "le vrai escalier des nombres premiers", 16, couleur=TEXTE, anchor="w", largeur=300)
+        p.ligne((806, 182, 846, 182), fill=JAUNE, width=4)
+        p.texte(858, 182, "ce que les zéros dessinent", 16, couleur=TEXTE, anchor="w", largeur=300)
+        p.texte(806, 222, "Les étiquettes roses sous l'escalier sont les nombres premiers.", 14,
+                couleur=GRIS, anchor="w", largeur=330)
+
+        p.texte(977, 270, "Zéros utilisés", 20, True, TEXTE)
+        p.texte(977, 322, f"{self.K} / {self.NBMAX}", 40, True, JAUNE)
+
+        p.ligne((self.SX0, self.SY, self.SX1, self.SY), fill="#3a4580", width=6)
+        p.ligne((self.SX0, self.SY, self.poignee(), self.SY), fill=JAUNE, width=6)
+        p.rond(self.poignee(), self.SY, 15, fill=JAUNE, outline="white", width=2)
+        p.texte(self.SX0, self.SY + 30, "0", 13, couleur=GRIS)
+        p.texte(self.SX1, self.SY + 30, str(self.NBMAX), 13, couleur=GRIS)
+
+        self.jeu.bouton(822, 442, 894, 494, "◀", lambda: self.set_k(self.K - 1), "#5c6699", 22)
+        self.jeu.bouton(1060, 442, 1132, 494, "▶", lambda: self.set_k(self.K + 1), "#5c6699", 22)
+        p.texte(977, 468, "curseur, ← → ou ESPACE", 15, couleur=GRIS)
+
+        p.texte(977, 540, "Les nombres premiers sont le cœur de la cryptographie.", 14, couleur=GRIS,
+                largeur=330)
+        self.cadre(p)
+
+
 class Fin(Ecran):
     def touche(self, k):
         if k == "Return":
@@ -807,11 +973,12 @@ class Fin(Ecran):
         lignes = [(BLEU, "1. Les zéros qu'on a trouvés sont tous sur la ligne 1/2."),
                   (VIOLET, "2. Le miroir : un zéro hors de la ligne aurait un jumeau."),
                   (VERT, "3. Un zéro = toutes les flèches qui tournent s'annulent."),
-                  (JAUNE, "4. π se cache dans zeta : 1 + 1/4 + 1/9 + ... = π²/6.")]
+                  (JAUNE, "4. π se cache dans zeta : 1 + 1/4 + 1/9 + ... = π²/6."),
+                  (ROSE, "5. Les zéros, mis bout à bout, dessinent l'escalier des nombres premiers.")]
         for i, (c, txt) in enumerate(lignes):
-            p.texte(140, 180 + i * 56, txt, 21, i == -1, c, anchor="w")
-        p.rect(140, 420, 1060, 560, fill="#1b2150", outline=BORD, width=2)
-        p.texte(VW / 2, 462, "Prouvé en 2026 : au moins 67 % des zéros sont sur la ligne.", 20, True, VERT)
+            p.texte(140, 168 + i * 50, txt, 20, False, c, anchor="w")
+        p.rect(140, 428, 1060, 560, fill="#1b2150", outline=BORD, width=2)
+        p.texte(VW / 2, 466, "Prouvé en 2026 : au moins 67 % des zéros sont sur la ligne.", 20, True, VERT)
         p.texte(VW / 2, 516, "Les 33 % restants : personne ne sait. Le million attend toujours !", 18,
                 couleur=TEXTE)
         self.jeu.bouton(330, 600, 580, 670, "Rejouer", lambda: self.jeu.aller(0), BLEU)
@@ -822,7 +989,7 @@ class Fin(Ecran):
 # 4. LE JEU (fenêtre, souris, clavier, boucle)
 # ==================================================================
 class Jeu:
-    ECRANS = [Menu, Machine, Miroir, Fleches, Pi, Fin]
+    ECRANS = [Menu, Machine, Miroir, Fleches, Pi, Escalier, Fin]
 
     def __init__(self):
         try:                                    # texte net sur les écrans agrandis (Windows)
