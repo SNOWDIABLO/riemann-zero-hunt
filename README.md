@@ -49,6 +49,8 @@ Zeta, c'est une somme de petites flèches. Quand le "temps" avance, chaque flèc
 ### 5. Les nombres premiers apparaissent
 C'est le cœur de l'hypothèse : à quoi servent vraiment les zéros. Un escalier monte d'une marche à chaque nombre premier (et à chaque puissance d'un premier). Avec un curseur, tu ajoutes des zéros un par un : à 0 zéro, ce n'est qu'une pente toute droite ; chaque zéro ajoute une onde (sa hauteur = sa fréquence, comme une transformée de Fourier) ; mis bout à bout, ils redessinent l'escalier des nombres premiers. C'est la formule explicite de Riemann (la fonction ψ de von Mangoldt).
 
+<img src="docs/images/5-premiers.png" width="640" alt="Niveau 5 : avec 30 zéros, la courbe jaune redessine l'escalier bleu des nombres premiers">
+
 ## Lancer le jeu
 
 **En ligne (rien à installer)** : [snowdiablo.github.io/riemann-zero-hunt](https://snowdiablo.github.io/riemann-zero-hunt/). Sans compte, sans pub, sans cookie. Souris, clavier ou doigt. Plus confortable sur ordinateur ou tablette ; sur téléphone, tourne-le à l'horizontale.
