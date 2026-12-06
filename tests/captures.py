@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 
+# --- Chemins et import du jeu ---
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ICI, ".."))
 import riemann_jeu as rj  # noqa: E402
@@ -15,6 +16,7 @@ import riemann_jeu as rj  # noqa: E402
 IMAGES = os.path.join(ICI, "..", "docs", "images")
 os.makedirs(IMAGES, exist_ok=True)
 
+# --- Script PowerShell de capture d'écran (région de la fenêtre) ---
 PS = r"""
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class Dpi {{ [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }}'
@@ -26,13 +28,16 @@ $b.Save('{chemin}', [System.Drawing.Imaging.ImageFormat]::Png)
 """
 
 
+# Laisse l'interface se rafraîchir pendant quelques cycles.
 def tourner(jeu, n=8):
     for _ in range(n):
         jeu.root.update()
         time.sleep(0.02)
 
 
+# Capture la fenêtre du jeu dans docs/images/<nom>.png via PowerShell.
 def capture(jeu, nom):
+    # Rafraîchit l'affichage avant de photographier
     tourner(jeu)
     r = jeu.root
     chemin = os.path.abspath(os.path.join(IMAGES, nom + ".png"))
@@ -42,7 +47,9 @@ def capture(jeu, nom):
     print("capture :", chemin)
 
 
+# Parcourt tous les niveaux, vérifie leur état et prend une capture de chacun.
 def main():
+    # Menu principal
     jeu = rj.Jeu()
     jeu.root.attributes("-topmost", True)
     tourner(jeu, 20)
@@ -56,12 +63,14 @@ def main():
         e.maj(0.016)
         tourner(jeu, 1)
     capture(jeu, "1-machine-recherche")
+    # Valide les 3 premiers zéros
     for z in rj.ZEROS[:3]:
         e.s = complex(0.5, z + 0.1)
         e.sortir = False
         e.maj(0.016)
         e.fige = 0
         e.maj(0.016)
+    # Attend que la carte soit calculée
     while jeu.rgb_carte is None:
         tourner(jeu, 5)
     e.s = complex(0.85, 28.0)
@@ -85,6 +94,7 @@ def main():
     e.t = 12.6
     e.calculer()
     capture(jeu, "3-fleches")
+    # Place t juste à côté du premier zéro et le valide
     e.t = rj.ZEROS[0] + 0.02
     e.calculer()
     e.verifier(True)
@@ -102,6 +112,7 @@ def main():
     for _ in range(6):
         e.touche("space")
     capture(jeu, "4-pi-debut")
+    # Premier objectif (π ≈ 3,1), puis victoire (π ≈ 3,14)
     e.ajouter(23 - e.n)
     assert e.objectif == 2, "π ≈ 3,1 devrait être atteint"
     e.ajouter(600 - e.n)
@@ -117,6 +128,7 @@ def main():
     assert e.fini and e.K == 30, "le niveau 5 devrait être gagné à 30 zéros"
     capture(jeu, "5-premiers-escalier")
 
+    # Niveau 6 : écran de fin, puis fermeture
     jeu.aller(6)
     capture(jeu, "6-fin")
     jeu.root.destroy()
